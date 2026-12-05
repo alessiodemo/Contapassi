@@ -3,15 +3,21 @@ package com.example.passi.stats
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.example.passi.R
 import com.example.passi.core.data.StepRepository
 
-class HistogramView(context: Context, passi: MutableList<Int>) : View(context) {
+class HistogramView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
 
-    private var data: List<Int> = passi.toList()
+    private var data: List<Int> = emptyList()
+    private var goal: Int = StepRepository.default_goal
 
     /** Da dp a pixel: le misure scritte a mano in px cambiano dimensione con la densita' dello schermo. */
     private fun dp(valore: Float) = valore * resources.displayMetrics.density
@@ -49,11 +55,9 @@ class HistogramView(context: Context, passi: MutableList<Int>) : View(context) {
         textAlign = Paint.Align.LEFT
     }
 
-    fun setValue(passi: MutableList<Int>) {
-        // assegnazione, non append: chiamando due volte setValue la lista raddoppiava.
-        // Nessuna rotazione: getWeekSteps() restituisce gia' sette slot indicizzati
-        // lunedi..domenica, allineati con l'array di getWeekday().
+    fun setData(passi: List<Int>, obiettivo: Int) {
         data = passi.toList()
+        goal = if (obiettivo > 0) obiettivo else StepRepository.default_goal
         invalidate()
     }
 
@@ -85,13 +89,14 @@ class HistogramView(context: Context, passi: MutableList<Int>) : View(context) {
 
         // fondo scala: sempre almeno il 150% dell'obiettivo, cosi' la linea del goal
         // resta visibile anche in una settimana con pochi passi
-        val fondoScala = maxOf(StepRepository.default_goal * 1.5f, (data.maxOrNull() ?: 0) * 1.15f)
+        val goalEffettivo = if (goal > 0) goal else StepRepository.default_goal
+        val fondoScala = maxOf(goalEffettivo * 1.5f, (data.maxOrNull() ?: 0) * 1.15f)
 
         val passoX = viewWidth / (data.size + 1)
         val larghezzaBarra = passoX * 0.55f
 
         // linea dell'obiettivo
-        val goalY = asseY - (StepRepository.default_goal / fondoScala * altezzaMax)
+        val goalY = asseY - (goalEffettivo / fondoScala * altezzaMax)
         canvas.drawLine(0f, goalY, viewWidth, goalY, goalPaint)
         canvas.drawText("Goal", dp(2f), goalY - dp(3f), goalLabelPaint)
 

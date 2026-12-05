@@ -116,9 +116,10 @@ class ForegroundService: Service(), SensorEventListener {
 
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if ((intent?.action != null) && intent.action.equals(ACTION_STOP, ignoreCase = true)) {
-            stopForeground(true)
+        if (intent?.action.equals(ACTION_STOP, ignoreCase = true)) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
+            return START_NOT_STICKY
         }
         foregroundNotification()
         return START_STICKY

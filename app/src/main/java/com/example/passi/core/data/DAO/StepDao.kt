@@ -37,7 +37,7 @@ interface StepDao {
     @Query("SELECT id FROM steps ORDER BY id DESC LIMIT 1")
     suspend fun getLastId(): String?
 
-    @Query("SELECT COUNT(id) FROM steps WHERE steps > goal")
+    @Query("SELECT COUNT(id) FROM steps WHERE steps >= goal")
     suspend fun countGoalsReached(): Int
 
     @Query("UPDATE steps SET steps = steps + :dPassi, distanzaKm = distanzaKm + :dKm, kcal = kcal + :dKcal WHERE id = :id")

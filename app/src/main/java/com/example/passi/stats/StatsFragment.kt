@@ -5,7 +5,6 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import com.example.passi.R
@@ -43,12 +42,9 @@ class StatsFragment : Fragment() {
             view.findViewById<TextView>(R.id.obiettiviRaggiunti).text =
                 repository.goalsReached().toString()
 
-            var days = mutableListOf<Int>()
-            days =
-                repository.getWeekSteps() //per riempire la lista dei valori da mettere nel grafico
-            val mainLayout: FrameLayout = view.findViewById(R.id.graficoContainer)
-            val histogramView = HistogramView(requireContext(), days)
-            mainLayout.addView(histogramView)
+            val rigaOggi = repository.getRow(repository.formatKey(ut.getDataOggi()))
+            val days = repository.getWeekSteps()
+            view.findViewById<HistogramView>(R.id.histogramView).setData(days, rigaOggi.goal)
         }
     }
 

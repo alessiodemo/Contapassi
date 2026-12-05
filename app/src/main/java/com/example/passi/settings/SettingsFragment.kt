@@ -21,7 +21,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
-import com.example.passi.BuildConfig
 import com.example.passi.core.service.ForegroundService
 import com.example.passi.R
 import com.example.passi.SharedViewModel
@@ -46,7 +45,6 @@ class SettingsFragment : Fragment(), SensorEventListener {
 
     companion object {
         fun newInstance() = SettingsFragment()
-        const val ACTION_STOP = "${BuildConfig.APPLICATION_ID}.stop"
     }
 
     override fun onCreateView(
@@ -128,20 +126,22 @@ class SettingsFragment : Fragment(), SensorEventListener {
                 }
             }
 
+            //imposta lo stato iniziale dello switch prima del listener per non
+            //innescare un avvio/arresto ridondante durante l'inizializzazione
+            val raccoltaSwitch = view.findViewById<MaterialSwitch>(R.id.raccolta_dati_switch)
+            raccoltaSwitch.isChecked = isForegroundServiceRunning(ForegroundService::class.java)
+
             //imposta le azioni alla modifica dello switch
             // MaterialSwitch NON estende android.widget.Switch ma SwitchCompat:
             // il tipo va aggiornato qui, altrimenti findViewById esplode in ClassCastException
-            view.findViewById<MaterialSwitch>(R.id.raccolta_dati_switch)
-                .setOnCheckedChangeListener { buttonView, isChecked ->
-                    if (isChecked) {
-                        val intent = Intent(requireContext(), ForegroundService::class.java)
-                        startForegroundService(requireContext(), intent)
-                    } else {
-                        val intentStop = Intent(requireContext(), ForegroundService::class.java)
-                        intentStop.action = ACTION_STOP
-                        startForegroundService(requireContext(), intentStop)
-                    }
+            raccoltaSwitch.setOnCheckedChangeListener { _, isChecked ->
+                val intent = Intent(requireContext(), ForegroundService::class.java)
+                if (isChecked) {
+                    startForegroundService(requireContext(), intent)
+                } else {
+                    requireContext().stopService(intent)
                 }
+            }
 
             view.findViewById<Button>(R.id.salvaCalibrazione).setOnClickListener {
                 if (inCalibrazione) {
@@ -177,11 +177,6 @@ class SettingsFragment : Fragment(), SensorEventListener {
                 ut.saveData(requireContext(), "lunghezzaPasso", 0f)
                 model.setData(true)
             }
-
-
-        //imposta lo stato iniziale dello switch
-            val status = isForegroundServiceRunning(ForegroundService::class.java)
-            view.findViewById<MaterialSwitch>(R.id.raccolta_dati_switch).isChecked = status
     }
 
     //controlla se il foreground service è attivo

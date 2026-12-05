@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/frame"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:scrollbars="none"
     tools:context=".stats.StatsFragment">
 
     <LinearLayout
@@ -141,24 +143,19 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!--
-          Contenitore del grafico settimanale. Serve un'altezza esplicita: il
-          FragmentContainerView sta dentro una ScrollView, quindi i figli vengono
-          misurati con altezza UNSPECIFIED e un "match_parent" collasserebbe
-          sull'altezza del contenuto invece di prendere quella dello schermo.
-        -->
+        <!-- Contenitore del grafico settimanale -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/space_m"
             android:layout_marginBottom="@dimen/space_m">
 
-            <FrameLayout
-                android:id="@+id/graficoContainer"
+            <com.example.passi.stats.HistogramView
+                android:id="@+id/histogramView"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/histogram_height"
                 android:padding="@dimen/space_s" />
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-</FrameLayout>
+</ScrollView>
