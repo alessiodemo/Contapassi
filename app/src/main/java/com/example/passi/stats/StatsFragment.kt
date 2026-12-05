@@ -12,12 +12,10 @@ import com.example.passi.core.data.AppDatabase
 import com.example.passi.core.data.StepRepository
 import com.example.passi.core.data.ut
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.util.Locale
 
 class StatsFragment : Fragment() {
-
-    companion object {
-        fun newInstance() = StatsFragment()
-    }
 
 
 
@@ -43,8 +41,13 @@ class StatsFragment : Fragment() {
                 repository.goalsReached().toString()
 
             val rigaOggi = repository.getRow(repository.formatKey(ut.getDataOggi()))
+            val goalEffettivo = if (rigaOggi.goal > 0) rigaOggi.goal else StepRepository.default_goal
+            val goalFormattato = NumberFormat.getIntegerInstance(Locale.getDefault()).format(goalEffettivo)
+            view.findViewById<TextView>(R.id.graficoObiettivo).text =
+                getString(R.string.grafico_obiettivo, goalFormattato)
+
             val days = repository.getWeekSteps()
-            view.findViewById<HistogramView>(R.id.histogramView).setData(days, rigaOggi.goal)
+            view.findViewById<HistogramView>(R.id.histogramView).setData(days, goalEffettivo)
         }
     }
 

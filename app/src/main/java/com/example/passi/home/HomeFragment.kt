@@ -32,10 +32,6 @@ class HomeFragment : Fragment() {
 
     private val ut = Utility()
 
-    companion object {
-        fun newInstance() = HomeFragment()
-    }
-
     // resta per il meteo, che non nasce dal database e quindi non ha un Flow da
     // osservare: e' una chiamata di rete innescata a mano
     val model: SharedViewModel by activityViewModels()

@@ -78,4 +78,10 @@
     <string name="complimenti_oms">Complimenti! Un altro passo verso una vita più sana :)</string>
     <string name="modifiche_salvate">Modifiche salvate</string>
     <string name="nessun_sensore">Nessun sensore di passi rilevato su questo dispositivo</string>
+
+    <!-- grafico settimanale -->
+    <string name="grafico_titolo">Questa settimana</string>
+    <string name="grafico_obiettivo">Obiettivo: %1$s</string>
+    <string name="grafico_passi_tooltip">%1$s passi</string>
+    <string name="grafico_obiettivo_raggiunto">Obiettivo raggiunto</string>
 </resources>

@@ -150,11 +150,40 @@
             android:layout_marginHorizontal="@dimen/space_m"
             android:layout_marginBottom="@dimen/space_m">
 
-            <com.example.passi.stats.HistogramView
-                android:id="@+id/histogramView"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/histogram_height"
-                android:padding="@dimen/space_s" />
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_content_padding">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/PassiText.Subtitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/grafico_titolo" />
+
+                    <TextView
+                        android:id="@+id/graficoObiettivo"
+                        style="@style/PassiText.Caption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/grafico_obiettivo"
+                        android:textColor="@color/app_success" />
+                </LinearLayout>
+
+                <com.example.passi.stats.HistogramView
+                    android:id="@+id/histogramView"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/histogram_height" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
