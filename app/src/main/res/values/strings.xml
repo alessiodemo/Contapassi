@@ -84,4 +84,10 @@
     <string name="grafico_obiettivo">Obiettivo: %1$s</string>
     <string name="grafico_passi_tooltip">%1$s passi</string>
     <string name="grafico_obiettivo_raggiunto">Obiettivo raggiunto</string>
+
+    <!-- permessi e notifica servizio -->
+    <string name="canale_servizio_nome">Conteggio passi</string>
+    <string name="notifica_servizio_titolo">%1$s attivo</string>
+    <string name="notifica_servizio_testo">Tocca per aprire</string>
+    <string name="permesso_attivita_necessario">Concedi il permesso Attività fisica per contare i passi</string>
 </resources>

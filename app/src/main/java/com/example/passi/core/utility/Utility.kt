@@ -1,6 +1,10 @@
 package com.example.passi.core.utility
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -65,5 +69,25 @@ class Utility {
     fun loadData(context: Context, key: String): Float {
         val sharedPreferences = context.getSharedPreferences("myPrefs", Context.MODE_PRIVATE)
         return sharedPreferences.getFloat(key, 0f)
+    }
+
+    fun saveBoolean(context: Context, key: String, value: Boolean) {
+        context.getSharedPreferences("myPrefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(key, value)
+            .apply()
+    }
+
+    fun loadBoolean(context: Context, key: String, defaultValue: Boolean = false): Boolean {
+        return context.getSharedPreferences("myPrefs", Context.MODE_PRIVATE)
+            .getBoolean(key, defaultValue)
+    }
+
+    fun hasActivityRecognitionPermission(context: Context): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACTIVITY_RECOGNITION
+            ) == PackageManager.PERMISSION_GRANTED
     }
 }

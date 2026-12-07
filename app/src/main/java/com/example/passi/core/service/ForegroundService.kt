@@ -2,21 +2,22 @@ package com.example.passi.core.service
 
 import android.app.Notification
 import android.app.NotificationChannel
-import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
+import android.content.pm.ServiceInfo
 import android.graphics.BitmapFactory
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
 import android.os.IBinder
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.scale
 import com.example.passi.BuildConfig
 import com.example.passi.MainActivity
 import com.example.passi.R
@@ -28,12 +29,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class ForegroundService: Service(), SensorEventListener {
+class ForegroundService : Service(), SensorEventListener {
 
-    private val serviceScope = CoroutineScope(SupervisorJob() +
-            Dispatchers.IO)
+    private val serviceScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO
+    )
     private lateinit var repository: StepRepository
     private var sensorManager: SensorManager? = null
 
@@ -42,19 +47,28 @@ class ForegroundService: Service(), SensorEventListener {
 
     companion object {
         const val ACTION_STOP = "${BuildConfig.APPLICATION_ID}.stop"
+        const val KEY_RACCOLTA_ATTIVA = "raccoltaAttiva"
         const val SOGLIA_CORSA = 140.0
+
+        private val _isRunning = MutableStateFlow(false)
+        val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
     }
 
     override fun onCreate() {
         super.onCreate()
+        _isRunning.value = true
         repository = StepRepository(AppDatabase.getInstance(this).stepDao())
-        ultimoConteggio = Utility().loadData(this, "passiPr").toInt()
-        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
-        val stepSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-        if (stepSensor == null) {
-            Toast.makeText(this, R.string.nessun_sensore, Toast.LENGTH_SHORT).show()
-        } else {
-            sensorManager?.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_UI)
+        val ut = Utility()
+        ultimoConteggio = ut.loadData(this, "passiPr").toInt()
+
+        if (ut.hasActivityRecognitionPermission(this)) {
+            sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+            val stepSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+            if (stepSensor == null) {
+                Toast.makeText(this, R.string.nessun_sensore, Toast.LENGTH_SHORT).show()
+            } else {
+                sensorManager?.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_UI)
+            }
         }
     }
 
@@ -70,7 +84,6 @@ class ForegroundService: Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? {
         return null
     }
-
 
     override fun onSensorChanged(event: SensorEvent?) {
         val e = event ?: return
@@ -89,7 +102,7 @@ class ForegroundService: Service(), SensorEventListener {
         }
 
         val secondi = if (tsPrecedente > 0) (timestamp - tsPrecedente) / 1_000_000_000.0 else 0.0
-        val corsa = deltaPassi >= 5 && secondi > 0 && deltaPassi / secondi * 60 >= SOGLIA_CORSA
+        val corsa = deltaPassi >= 5 && secondi > 0 && (deltaPassi / secondi * 60) >= SOGLIA_CORSA
 
         serviceScope.launch {
             val ut = Utility()
@@ -101,7 +114,7 @@ class ForegroundService: Service(), SensorEventListener {
             val altezza = riga.height
             val peso = riga.weight
 
-            val passoCm = ut.lunghezzaPassoCm(this@ForegroundService, altezza)* (if (corsa) 1.55 else 1.0)
+            val passoCm = ut.lunghezzaPassoCm(this@ForegroundService, altezza) * (if (corsa) 1.55 else 1.0)
             val deltaKm = deltaPassi * passoCm / 100_000
             val deltaKcal = deltaKm * peso * (if (corsa) 1.0 else 0.5)
 
@@ -111,73 +124,91 @@ class ForegroundService: Service(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(p0: Sensor?, p1: Int) {
-        //nulla, serve per implementare l'interfaccia richiesta
+        // nulla, serve per implementare l'interfaccia richiesta
     }
-
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action.equals(ACTION_STOP, ignoreCase = true)) {
+            Utility().saveBoolean(this, KEY_RACCOLTA_ATTIVA, false)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        foregroundNotification()
+
+        if (!Utility().hasActivityRecognitionPermission(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        try {
+            foregroundNotification()
+        } catch (_: SecurityException) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         return START_STICKY
     }
 
-    //notifica che avvisa del servizio
-    private var iconNotification: Bitmap? = null
     private var notification: Notification? = null
-    var mNotificationManager: NotificationManager? = null
+    private var mNotificationManager: NotificationManager? = null
     private val mNotificationId = 777
 
     private fun foregroundNotification() {
-            val intentMainLanding = Intent(this, MainActivity::class.java)
-            val pendingIntent =
-                PendingIntent.getActivity(this, 0, intentMainLanding, PendingIntent.FLAG_IMMUTABLE)
-            iconNotification = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
-            if (mNotificationManager == null) {
-                mNotificationManager =
-                    this.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            }
-            assert(mNotificationManager != null)
-            mNotificationManager?.createNotificationChannelGroup(
-                NotificationChannelGroup("chats_group", "Chats")
-            )
-            val notificationChannel =
-                NotificationChannel(
-                    "service_channel", "Service Notifications",
-                    NotificationManager.IMPORTANCE_MIN
-                )
-            notificationChannel.enableLights(false)
-            notificationChannel.lockscreenVisibility = Notification.VISIBILITY_SECRET
-            mNotificationManager?.createNotificationChannel(notificationChannel)
-            val builder = NotificationCompat.Builder(this, "service_channel")
+        val intentMainLanding = Intent(this, MainActivity::class.java)
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            intentMainLanding,
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        val iconNotification = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
 
-            builder.setContentTitle(
-                StringBuilder(resources.getString(R.string.app_name)).append(" service is running")
-                    .toString()
+        if (mNotificationManager == null) {
+            mNotificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        }
+
+        val notificationChannel = NotificationChannel(
+            "service_channel",
+            getString(R.string.canale_servizio_nome),
+            NotificationManager.IMPORTANCE_MIN
+        ).apply {
+            enableLights(false)
+            lockscreenVisibility = Notification.VISIBILITY_SECRET
+        }
+        mNotificationManager?.createNotificationChannel(notificationChannel)
+
+        val appName = getString(R.string.app_name)
+        val builder = NotificationCompat.Builder(this, "service_channel")
+            .setContentTitle(getString(R.string.notifica_servizio_titolo, appName))
+            .setTicker(getString(R.string.notifica_servizio_titolo, appName))
+            .setContentText(getString(R.string.notifica_servizio_testo))
+            .setSmallIcon(R.drawable.walk_outline)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setWhen(0)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(pendingIntent)
+            .setOngoing(true)
+            .setColor(ContextCompat.getColor(this, R.color.black))
+
+        if (iconNotification != null) {
+            builder.setLargeIcon(iconNotification.scale(128, 128, false))
+        }
+
+        notification = builder.build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                mNotificationId,
+                notification!!,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
             )
-                .setTicker(
-                    StringBuilder(resources.getString(R.string.app_name)).append("service is running")
-                        .toString()
-                )
-                .setContentText("Tocca per aprire")
-                .setSmallIcon(R.drawable.walk_outline)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setWhen(0)
-                .setOnlyAlertOnce(true)
-                .setContentIntent(pendingIntent)
-                .setOngoing(true)
-            if (iconNotification != null) {
-                builder.setLargeIcon(Bitmap.createScaledBitmap(iconNotification!!, 128, 128, false))
-            }
-            builder.color = resources.getColor(R.color.black)
-            notification = builder.build()
+        } else {
             startForeground(mNotificationId, notification)
+        }
     }
 
     override fun onDestroy() {
+        sensorManager?.unregisterListener(this)
+        _isRunning.value = false
         super.onDestroy()
         serviceScope.cancel()
     }
